@@ -195,3 +195,11 @@ button.mini{padding:1px 7px;font-size:11px;margin-left:6px}
 
 /* v53 image frame */
 .frbox{border:1px solid #2a9d8f;border-radius:8px;padding:6px 8px;margin:6px 0}.frst{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:4px 0}.frst span{flex:1 0 100%;font-size:13px;opacity:.8}.frst button{flex:1 1 22%;min-height:44px;font-size:14px;padding:2px 4px}#frEdit{min-height:46px;font-size:15px}.frnum label{display:flex;flex-direction:column;font-size:12.5px;gap:1px}.frnum input{width:100%;min-height:42px;font-size:17px}.frbtns{display:flex;gap:5px;margin:5px 0}.frbtns button{flex:1 1 0;min-height:44px;font-size:13.5px;padding:2px 4px}#frReset{min-height:44px}
+
+/* v57 ornament styles */
+.seg3{gap:6px}.seg3 button{flex:1;padding:10px 4px;font-size:15px;border-radius:8px}
+.seg3 button[aria-pressed="true"]{background:#e0a043;color:#1b1b1b;border-color:#a86f1c;font-weight:700}
+.ornstyle{margin:6px 0}.ornsw{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ornsw button{width:34px;height:34px;border-radius:50%;border:2px solid #8a7d6b;padding:0}
+.ornsw button[aria-pressed="true"]{outline:3px solid #2a6fd6;outline-offset:1px}
+.orncol{border:1px solid #d8cbb6;border-radius:8px;padding:6px;margin:4px 0}

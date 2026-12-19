@@ -275,8 +275,15 @@ function layoutLayer0(Ly) {
 }
 
 // ---- Xmas & music ornaments: closed paths in units of r, centred on 0,0 ----
-const ORN_TYPES = ['star', 'dot', 'holly1', 'holly2', 'note', 'notes'];
-const ORN_R = { star: 26, dot: 10, holly1: 30, holly2: 34, note: 26, notes: 30 };
+const ORN_TYPES = ['star', 'dot', 'holly1', 'holly2', 'note', 'notes', 'heart', 'bolt', 'dots']; // v57: heart, thunderbolt, dots
+const ORN_R = { star: 26, dot: 10, holly1: 30, holly2: 34, note: 26, notes: 30, heart: 26, bolt: 28, dots: 24 };
+// v57: default Colour for each ornament (used when you tap Colour)
+const ORN_COL = { heart: '#d32029', bolt: '#f2c200', dot: '#1b1b1b', dots: '#1b1b1b', note: '#1d3f8f', notes: '#1d3f8f', star: '#e0a043', holly1: '#1f6b34', holly2: '#1f6b34' };
+const ornIsLine = o => o.style === 'line' || (!!o.col && o.lcol === 'line'); // v57: a Colour ornament can burn as lines
+const BOLT_PTS = [[0.22, -1], [-0.62, 0.12], [-0.12, 0.12], [-0.3, 1], [0.64, -0.2], [0.12, -0.2]];
+function heartD(r) { const X = v => f2(v * r), Y = v => f2(v * r);
+  return `M0 ${Y(0.92)}C${X(-0.12)} ${Y(0.8)} ${X(-1)} ${Y(0.28)} ${X(-1)} ${Y(-0.32)}C${X(-1)} ${Y(-0.78)} ${X(-0.62)} ${Y(-1)} ${X(-0.36)} ${Y(-1)}C${X(-0.16)} ${Y(-1)} ${X(-0.04)} ${Y(-0.88)} 0 ${Y(-0.72)}C${X(0.04)} ${Y(-0.88)} ${X(0.16)} ${Y(-1)} ${X(0.36)} ${Y(-1)}C${X(0.62)} ${Y(-1)} ${X(1)} ${Y(-0.78)} ${X(1)} ${Y(-0.32)}C${X(1)} ${Y(0.28)} ${X(0.12)} ${Y(0.8)} 0 ${Y(0.92)}Z`; }
+function boltD(r) { return BOLT_PTS.map(([x, y], i) => (i ? 'L' : 'M') + f2(x * r) + ' ' + f2(y * r)).join('') + 'Z'; }
 function leafPts(len, wid, k) { // spiky holly leaf along +x from 0 to len
   const P = [[0, 0]], top = [], bot = [];
   for (let i = 1; i <= k; i++) { const u = i / (k + 1), w = wid * Math.sin(Math.PI * u) ** 0.7; top.push([u * len, w * 1.12, (u - 0.5 / (k + 1)) * len, w * 0.55]); }
@@ -304,16 +311,21 @@ function ornParts(o) {
   if (o.type === 'holly1') return { body: leafD(r * 1.9, r * 0.42, -r * 0.75, r * 0.55, -35 * D, true), berries: circD(-r * 0.62, r * 0.62, r * 0.24) };
   if (o.type === 'holly2') return { body: leafD(r * 1.5, r * 0.36, -r * 0.08, r * 0.35, -150 * D, true) + leafD(r * 1.5, r * 0.36, r * 0.08, r * 0.35, -30 * D, true), berries: circD(-r * 0.2, r * 0.5, r * 0.2) + circD(r * 0.2, r * 0.5, r * 0.2) + circD(0, r * 0.82, r * 0.2) };
   if (o.type === 'note') { const hx = -r * 0.3, hy = r * 0.62, sw = r * 0.11, sx = hx + r * 0.36; return { body: ellD(hx, hy, r * 0.42, r * 0.3, -22 * D) + `M${f2(sx - sw)} ${f2(hy - r * 0.05)}L${f2(sx - sw)} ${f2(-r)}L${f2(sx)} ${f2(-r)}C${f2(sx + r * 0.1)} ${f2(-r * 0.6)} ${f2(sx + r * 0.75)} ${f2(-r * 0.45)} ${f2(sx + r * 0.45)} ${f2(r * 0.15)}C${f2(sx + r * 0.55)} ${f2(-r * 0.3)} ${f2(sx + r * 0.2)} ${f2(-r * 0.45)} ${f2(sx)} ${f2(-r * 0.55)}L${f2(sx)} ${f2(hy - r * 0.05)}Z`, berries: '' }; }
+  if (o.type === 'heart') return { body: heartD(r), berries: '' };
+  if (o.type === 'bolt') return { body: boltD(r), berries: '' };
+  if (o.type === 'dots') return { body: circD(-r * 0.66, 0, r * 0.27) + circD(0, 0, r * 0.27) + circD(r * 0.66, 0, r * 0.27), berries: '' };
   if (o.type === 'notes') { const sw = r * 0.11, b = r * 0.22, H = []; let d = ''; for (const [hx, hy] of [[-r * 0.62, r * 0.7], [r * 0.48, r * 0.5]]) { d += ellD(hx, hy, r * 0.34, r * 0.25, -22 * D); H.push([hx + r * 0.29, hy]); } const [a, c] = H, ya = -r * 0.75, yc = -r * 0.95; d += `M${f2(a[0] - sw)} ${f2(a[1] - r * 0.05)}L${f2(a[0] - sw)} ${f2(ya)}L${f2(c[0])} ${f2(yc)}L${f2(c[0])} ${f2(c[1] - r * 0.05)}L${f2(c[0] - sw)} ${f2(c[1] - r * 0.05)}L${f2(c[0] - sw)} ${f2(yc + b)}L${f2(a[0])} ${f2(ya + b)}L${f2(a[0])} ${f2(a[1] - r * 0.05)}Z`; return { body: d, berries: '' }; }
   return null;
 }
 function ornSvg(o, pic) { // inner markup for one ornament; pic=false => single fill inherited
+  if (o.type === 'heart') return `<path d="${heartD(o.r)}"/>`;
+  if (o.type === 'bolt') return `<path d="${boltD(o.r)}"/>`;
   if (o.type === 'star') return `<path d="${starD(o.r)}"/>`;
   if (o.type === 'dot') return `<circle r="${o.r}"/>`;
   const p = ornParts(o); if (!p) return '';
   return `<path fill-rule="evenodd" d="${p.body}"/>` + (p.berries ? `<path d="${p.berries}"${pic && o.color2 ? (o.style === 'line' ? ` stroke="${o.color2}"` : ` fill="${o.color2}"`) : ''}/>` : '');
 }
-const ornPaint = o => o.style === 'line' ? ` fill="none" stroke="${o.color}" stroke-width="${o.lineWidth ? o.lineWidth / mmPerArt() : 2.5}" stroke-linejoin="round"` : ` fill="${o.color}"`; // Fill (default) or Line, like the letters
+const ornPaint = o => o.style === 'line' && !o.col ? ` fill="none" stroke="${o.color}" stroke-width="${o.lineWidth ? o.lineWidth / mmPerArt() : 2.5}" stroke-linejoin="round"` : ` fill="${o.color}"`; // Fill (default) or Line, like the letters
 function starD(r) {
   let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r; d += (i ? 'L' : 'M') + f2(rr * Math.cos(a)) + ' ' + f2(rr * Math.sin(a)); }
   return d + 'Z';
@@ -551,7 +563,7 @@ function pathNearest(ps, x, y) { let bi = 0, bv = Infinity; ps.P.forEach(([px, p
 function applyFollow(o) { const f = o.follow; if (!f || !f.on) return; const q = pathAt(pathSamples(f.shape, f.path), f.t || 0); if (!q) return;
   o.x = f2(q.x + q.ty * (f.off || 0)); o.y = f2(q.y - q.tx * (f.off || 0)); if (f.turn) o.rot = Math.round(Math.atan2(q.ty, q.tx) * 180 / Math.PI * 10) / 10; }
 const partnerOf = o => o && o.pair ? S.ornaments.find(x => x.id === o.pair && x.pair === o.id) || null : null;
-function mirrorInto(o, p) { Object.assign(p, { x: f2(ART - o.x), y: o.y, rot: -o.rot, r: o.r, color: o.color, color2: o.color2, style: o.style, flip: !o.flip, type: o.type }); if (o.follow) p.follow = { ...o.follow, t: -(o.follow.t || 0) }; else delete p.follow; }
+function mirrorInto(o, p) { Object.assign(p, { x: f2(ART - o.x), y: o.y, rot: -o.rot, r: o.r, color: o.color, color2: o.color2, style: o.style, col: o.col, lcol: o.lcol, colSet: o.colSet, flip: !o.flip, type: o.type }); if (o.follow) p.follow = { ...o.follow, t: -(o.follow.t || 0) }; else delete p.follow; }
 function syncOrns() { const done = new Set(), lead = curOrn();
   const order = lead ? [lead, ...S.ornaments.filter(x => x !== lead)] : S.ornaments;
   for (const o of order) { if (done.has(o.id)) continue; done.add(o.id); applyFollow(o); const p = partnerOf(o); if (p) { done.add(p.id); mirrorInto(o, p); } } }
@@ -614,7 +626,7 @@ function syncUI() {
     $('ornShapeSel').innerHTML = S.shapes.map(x => `<option value="${x.id}">${x.name}</option>`).join(''); $('ornShapeSel').value = f.shape || S.shapes[0].id; $('ornShapeSel').parentElement.hidden = S.shapes.length < 2;
     const pr = partnerOf(oc); $('ornLink').hidden = !pr; $('mirrorOrn').hidden = !!pr; }
   const isLineOrn = curOrn() && curOrn().style === 'line'; $('ornWidthRow').hidden = !isLineOrn; $('ornWidthHint').hidden = !isLineOrn; if (isLineOrn && document.activeElement !== $('ornWidth')) $('ornWidth').value = isLineOrn.lineWidth > 0 ? String(isLineOrn.lineWidth) : '';
-  $('ornFields').hidden = !curOrn(); $('ornWidthRow').hidden = !isLineOrn || $('ornFields').hidden; $('ornWidthHint').hidden = $('ornWidthRow').hidden; $('ornBerry').hidden = !(curOrn() && /holly/.test(curOrn().type)); $('ornNone').hidden = !!curOrn() || !S.ornaments.length;
+  syncOrnStyle(); $('ornFields').hidden = !curOrn(); $('ornWidthRow').hidden = !isLineOrn || $('ornFields').hidden; $('ornWidthHint').hidden = $('ornWidthRow').hidden; $('ornBerry').hidden = !(curOrn() && /holly/.test(curOrn().type)); $('ornNone').hidden = !!curOrn() || !S.ornaments.length;
   $('imgFields').hidden = !IM(); $('imgClipRow').hidden = false; if (IM()) { const im = IM(); $('imgClipLine').innerHTML = S.shapes.map(x => ['inner', 'outer'].map(l => `<option value="${x.id}|${l}">${esc(x.name)} – ${l} line</option>`).join('')).join(''); $('imgClipLine').value = clipShapeOf(im).id + '|' + (im.clipLine || 'inner'); $('imgClipLine').parentElement.hidden = clipOf(im) === 'free' || clipOf(im) === 'frame'; } if (window.FR) FR.sync(); document.querySelectorAll('[data-slotbtn]').forEach(b => b.setAttribute('aria-pressed', String((sel.slot || 1) === +b.dataset.slotbtn)));
   $('imgSel').innerHTML = S.images.length ? S.images.slice().reverse().map(i => `<option value="${i.id}"${i.id === sel.slot ? ' selected' : ''}>${imgName(i)}</option>`).join('') : '<option value="">No image layers yet</option>';
   ['imgRen', 'imgUp', 'imgDown', 'delImg'].forEach(k => $(k).disabled = !IM()); $('imgUploadRow').hidden = !IM(); $('imgDepth').value = IM() && IM().behind ? 'behind' : 'front';
@@ -626,7 +638,7 @@ function syncUI() {
 function target(scope) {
   return scope === 'shape' ? curShape() : scope === 'base' ? SB() : scope === 'layer' ? curLayer() : scope === 'orn' ? curOrn() : scope === 'img' ? IM() : scope === 'doc' ? S : null;
 }
-const ORN_LABEL = { star: 'Star', dot: 'Dot', holly1: 'Holly', holly2: 'Holly', note: 'Note', notes: 'Notes' };
+const ORN_LABEL = { star: 'Star', dot: 'Dot', holly1: 'Holly', holly2: 'Holly', note: 'Note', notes: 'Notes', heart: 'Heart', bolt: 'Thunderbolt', dots: 'Dots' };
 function railLabel(kind, obj) {
   if (kind === 'text') { const t = (obj.text || '').trim(); return (obj.free ? '↔ ' : 'T ') + (t ? t.slice(0, 16) : '(empty)'); }
   if (kind === 'orn') return ORN_LABEL[obj.type] || 'Ornament';
@@ -685,7 +697,7 @@ function sanitize(raw) {
   const st = { name: typeof o.name === 'string' ? o.name.slice(0, 60) : '', bg: o.bg === 'color' ? 'color' : 'transparent', bgColor: o.bgColor || d.bgColor,
     shapes: Array.isArray(o.shapes) && o.shapes.length ? o.shapes.map((x, i) => Object.assign(newShape('Layer ' + (i + 1)), x, { base: Object.assign(baseDefaults(), x.base || {}) })) : [newShape('Layer 1', o.base)], swatches: Array.isArray(o.swatches) ? o.swatches : d.swatches,
     layers: Array.isArray(o.layers) ? o.layers.map(l => Object.assign(newLayer('', 'top'), l)) : d.layers,
-    ornaments: linkMirrors(Array.isArray(o.ornaments) ? o.ornaments.filter(x => x && ORN_TYPES.includes(x.type)).map(x => ({ ...x, style: x.style === 'line' ? 'line' : 'fill' })) : d.ornaments),
+    ornaments: linkMirrors(Array.isArray(o.ornaments) ? o.ornaments.filter(x => x && ORN_TYPES.includes(x.type)).map(x => ({ ...x, style: x.style === 'line' ? 'line' : 'fill', ...(x.col ? { col: true, lcol: x.lcol === 'line' ? 'line' : 'fill' } : { col: undefined, lcol: undefined }) })) : d.ornaments),
     images: (Array.isArray(o.images) ? o.images : []).filter(x => x && x.src).map((x, i) => Object.assign(imgDefaults(), { id: uid(), name: 'Image ' + (i + 1) }, x)),
     laser: o.laser && typeof o.laser === 'object' ? Object.assign({}, o.laser) : {},
     hole: Object.assign({ on: false, x: 500, y: 150, d: 4 }, o.hole && typeof o.hole === 'object' ? o.hole : {}),
@@ -769,9 +781,36 @@ act('centreFree', () => { const L = curLayer(); if (L && L.free) { L.x = C; L.y 
 act('dupOpp', () => { const L = curLayer(); if (!L) return; const c = JSON.parse(JSON.stringify(L)); c.id = uid(); c.side = L.side === 'top' ? 'bottom' : 'top'; c.offset = -L.offset; S.layers.push(c); sel.layer = c.id; });
 act('resetLetter', () => { for (const s of sel.letters) { const L = S.layers.find(x => x.id === s.l); if (L) delete L.letters[s.i]; } });
 act('resetLetters', () => { const L = curLayer(); if (L) L.letters = {}; });
+
+// ---- v57: Outline / Fill / Colour per ornament ----
+const ORN_SW = ['#d32029', '#f2c200', '#1f6b34', '#1d3f8f', '#e07b1c', '#7b3fa0', '#e58aa8', '#8b5a2b', '#1b1b1b', '#ffffff'];
+const ornStyleOf = o => o.col ? 'colour' : o.style === 'line' ? 'line' : 'fill';
+function setOrnStyle(o, v) { if (!o) return; const pr = partnerOf(o);
+  for (const x of pr ? [o, pr] : [o]) {
+    if (v === 'colour') { if (!x.col) { x.lcol = x.style === 'line' ? 'line' : 'fill'; if (!x.colSet && ORN_COL[x.type]) x.color = ORN_COL[x.type]; } x.col = true; x.style = 'fill'; }
+    else { delete x.col; delete x.lcol; x.style = v === 'line' ? 'line' : 'fill'; } }
+  update(); commit(); }
+function setOrnColour(o, c, berry) { if (!o) return; const pr = partnerOf(o);
+  for (const x of pr ? [o, pr] : [o]) { if (berry) x.color2 = c; else { x.color = c; x.colSet = true; } }
+  update(); commit(); }
+$('ornStyleBtns').addEventListener('click', e => { const b = e.target.closest('[data-ost]'); if (b) setOrnStyle(curOrn(), b.dataset.ost); });
+$('ornColPick').addEventListener('input', () => setOrnColour(curOrn(), $('ornColPick').value, false));
+$('ornSwatches').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) setOrnColour(curOrn(), b.dataset.c, false); });
+$('ornBerrySw').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) setOrnColour(curOrn(), b.dataset.c, true); });
+$('ornLaserCol').addEventListener('change', () => { const o = curOrn(); if (!o) return; const v = $('ornLaserCol').value === 'line' ? 'line' : 'fill', pr = partnerOf(o); o.lcol = v; if (pr) pr.lcol = v; update(); commit(); });
+function syncOrnStyle() { const o = curOrn(), st = o ? ornStyleOf(o) : '';
+  document.querySelectorAll('#ornStyleBtns [data-ost]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ost === st)));
+  $('ornColBox').hidden = !o || st !== 'colour';
+  if (o && st === 'colour') { const sw = (c, cur) => `<button type="button" data-c="${c}" style="background:${c}" aria-pressed="${String(c).toLowerCase() === String(cur || '').toLowerCase()}" title="${c}"></button>`;
+    if (document.activeElement !== $('ornColPick')) $('ornColPick').value = /^#[0-9a-f]{6}$/i.test(o.color) ? o.color : '#1b1b1b';
+    $('ornSwatches').innerHTML = [...new Set([...ORN_SW, ...(S.swatches || []).filter(c => /^#[0-9a-f]{6}$/i.test(c))])].map(c => sw(c, o.color)).join('');
+    const holly = /holly/.test(o.type); $('ornBerry2Row').hidden = !holly;
+    if (holly) $('ornBerrySw').innerHTML = ['#c0262d', '#d32029', '#8b1e1e', '#e58aa8', '#f2c200', '#1b1b1b'].map(c => sw(c, o.color2)).join('');
+    $('ornLaserCol').value = o.lcol === 'line' ? 'line' : 'fill'; } }
 const addOrn = type => { const o = { id: uid(), type, style: 'fill', x: C, y: C, r: ORN_R[type] || 20, rot: 0, color: (type === 'holly1' || type === 'holly2') ? '#1f6b34' : SB().stroke, ...(type === 'holly1' || type === 'holly2' ? { color2: '#c0262d' } : {}) }; S.ornaments.push(o); sel.orn = o.id; };
+act('addHeart', () => addOrn('heart')); act('addBolt', () => addOrn('bolt')); act('addDots', () => addOrn('dots'));
 act('addStar', () => addOrn('star')); act('addDot', () => addOrn('dot')); act('addHolly1', () => addOrn('holly1')); act('addHolly2', () => addOrn('holly2')); act('addNote', () => addOrn('note')); act('addNotes', () => addOrn('notes'));
-act('ornStyleAll', () => { const o = curOrn(); if (!o) return; const v = o.style === 'line' ? 'line' : 'fill'; S.ornaments.forEach(x => { x.style = v; }); toast('All ornaments set to ' + (v === 'line' ? 'Line (outline)' : 'Fill (solid)')); });
+act('ornStyleAll', () => { const o = curOrn(); if (!o) return; const v = o.style === 'line' ? 'line' : 'fill', c = !!o.col, lc = o.lcol === 'line' ? 'line' : 'fill'; S.ornaments.forEach(x => { x.style = v; if (c) { x.col = true; x.lcol = lc; } else { delete x.col; delete x.lcol; } }); toast('All ornaments set to ' + (c ? 'Colour' : v === 'line' ? 'Line (outline)' : 'Fill (solid)')); });
 $('ornWidth').placeholder = 'Suggest 0.6'; $('ornWidth').addEventListener('change', () => { const o = curOrn(); if (!o || o.style !== 'line') return; const v = +$('ornWidth').value;
   if (!(v >= 0.1 && v <= 1.2)) { $('ornWidth').value = o.lineWidth > 0 ? String(o.lineWidth) : ''; return; }
   o.lineWidth = Math.round(v * 10) / 10; const pr = partnerOf(o); if (pr && pr.style === 'line') pr.lineWidth = o.lineWidth; // applies only when Line (outline) is selected (deliberate laser/output opt-in)
@@ -1157,7 +1196,7 @@ function laserItems() {
     if (b.inner) it.push({ key: pre + 'inner', part: 'inner', sh, name: nm + 'Inner line', def: 'etch' });
     if (b.fillOn) it.push({ key: pre + 'fill', part: 'fill', sh, name: nm + 'Shape fill', def: 'off' });
     for (const L of S.layers) if (L.text && !L.free && shapeOf(L) === sh) it.push({ key: 't:' + L.id, sh, name: nm + 'Text: ' + L.text, def: 'etch' }); });
-  if (S.ornaments.length) { const nl = S.ornaments.filter(o => o.style === 'line').length, nf = S.ornaments.length - nl;
+  if (S.ornaments.length) { const nl = S.ornaments.filter(ornIsLine).length, nf = S.ornaments.length - nl;
     it.push({ key: 'orn', name: 'Ornaments' + (!nl ? ' (fill)' : !nf ? ' (line)' : ` (${nf} fill, ${nl} line)`), def: 'etch' }); }
   if (S.hole && S.hole.on) it.push({ key: 'hole', name: `Hanging hole (${S.hole.d} mm)`, def: 'cutin' });
   S.images.filter(im => im.src && im.visible !== false).forEach(im => it.push({ key: 'img:' + im.id, im, name: (im.name || 'Image') + (im.mode === 'trace' ? ' (trace)' : im.mode === 'sil' ? ' (silhouette)' : ''), def: im.mode === 'orig' ? 'image' : 'etch' }));
@@ -1192,7 +1231,7 @@ function laserPart0(it, kind) {
   }
   if (k === 'hole') return S.hole && S.hole.on && kind !== 'pic' ? `<path d="${holeD()}"/>` : '';
   if (k === 'fill') return `<path d="${ringD(0)}"${kind === 'pic' ? ` fill="${b.fill}"` : ''}/>`;
-  if (k === 'orn') return S.ornaments.filter(o => !it.ornStyle || (o.style === 'line' ? 'line' : 'fill') === it.ornStyle).filter(o => it.wide ? o.lineWidth > 0 : !(o.style === 'line' && o.lineWidth > 0)).map(o => `<g transform="translate(${f2(o.x)} ${f2(o.y)}) rotate(${o.rot})${o.flip ? ' scale(-1 1)' : ''}"${kind === 'pic' || kind === 'wide' ? ornPaint(o) : ''}>${ornSvg(o, kind === 'pic')}</g>`).join('');
+  if (k === 'orn') return S.ornaments.filter(o => !it.ornStyle || (ornIsLine(o) ? 'line' : 'fill') === it.ornStyle).filter(o => it.wide ? o.lineWidth > 0 : !(ornIsLine(o) && o.lineWidth > 0)).map(o => `<g transform="translate(${f2(o.x)} ${f2(o.y)}) rotate(${o.rot})${o.flip ? ' scale(-1 1)' : ''}"${kind === 'pic' || kind === 'wide' ? ornPaint(o) : ''}>${ornSvg(o, kind === 'pic')}</g>`).join('');
   if (k.startsWith('t:')) { const L = S.layers.find(l => 't:' + l.id === k); if (!L) return ''; return `<g${kind === 'pic' ? (L.style === 'hollow' ? ` fill="none" stroke="${L.color}" stroke-width="2.5"` : ` fill="${L.color}"`) : ''}>` + layoutLayer(L).map(q => `<path d="${q.d}" transform="${q.tr}"/>`).join('') + '</g>'; }
   if (k.startsWith('frm:')) { const im = S.images.find(i => 'frm:' + i.id === k); return im && window.FR && FR.on(im) ? `<path d="${FR.d(im.frame)}"${kind === 'pic' ? ' fill="none" stroke="#000" stroke-width="2"' : ''}/>` : ''; } // v53 image frame line (only when its burn is not Skip)
   if (k.startsWith('img:') && (it.im || S.images.find(i => 'img:' + i.id === k))) {
@@ -1354,7 +1393,7 @@ async function laserSteps() { await imgReady();
   if (!(W >= 5 && H >= 5)) throw new Error('Enter the size in mm.');
   const B = fileBase();
   const P = lzPage(W, H), hair = f2(0.1 * P.k), items = laserItems(), by = r => items.filter(it => roleOf(it) === r);
-  const imgItems = by('image'), etch = items.filter(it => roleOf(it) === 'etch' || roleOf(it) === 'etchfill').flatMap(it => it.key !== 'orn' ? [it] : ['fill', 'line'].filter(y => S.ornaments.some(o => (o.style === 'line' ? 'line' : 'fill') === y)).map(y => ({ ...it, ornStyle: y }))), cin = by('cutin'), cout = by('cutout');
+  const imgItems = by('image'), etch = items.filter(it => roleOf(it) === 'etch' || roleOf(it) === 'etchfill').flatMap(it => it.key !== 'orn' ? [it] : ['fill', 'line'].filter(y => S.ornaments.some(o => (ornIsLine(o) ? 'line' : 'fill') === y)).map(y => ({ ...it, ornStyle: y }))), cin = by('cutin'), cout = by('cutout');
   if (!imgItems.length && !etch.length && !cin.length && !cout.length) throw new Error('Every part is set to Skip.');
   const mk = st => marks ? lzMarks(P, st) : '', st = [], lpm = Math.round(dpi / 25.4 * 10) / 10, sz = `${f2(W)}x${f2(H)}mm`;
   const nm = l => l.map(x => x.name.replace(/^.* – /, '')).join(', ');
@@ -1371,9 +1410,9 @@ async function laserSteps() { await imgReady();
     warn: 'PHOTO = LOW POWER, HIGH SPEED. Start with S-MAX about 20-30% of your max and a fast engraving speed. Full power burns straight through.',
     data: async () => pngDpi(await lzPNG(W, H, dpi, phBody(), false, false, cPh, cMask), dpi) });
   const isLine = it => it.key.startsWith('frm:') || (it.key.startsWith('imp:') && roleOf(it) !== 'etchfill') || (it.key === 'orn' && it.ornStyle === 'line') || (it.key.startsWith('t:') && (S.layers.find(l => 't:' + l.id === it.key) || {}).style === 'hollow');
-  const wideOrns = S.ornaments.filter(o => o.style === 'line' && o.lineWidth > 0);
+  const wideOrns = S.ornaments.filter(o => ornIsLine(o) && o.lineWidth > 0);
   const eWide = wideOrns.length ? etch.filter(it => it.key === 'orn' && it.ornStyle === 'line').map(it => ({ ...it, wide: true })) : [];
-  const eThin = etch.filter(it => !(it.key === 'orn' && it.ornStyle === 'line') || wideOrns.length !== S.ornaments.filter(o => o.style === 'line').length);
+  const eThin = etch.filter(it => !(it.key === 'orn' && it.ornStyle === 'line') || wideOrns.length !== S.ornaments.filter(ornIsLine).length);
   const eLine = [...eThin.filter(isLine), ...eWide].filter(isLine), eFill = etch.filter(it => !isLine(it)), edpi = Math.min(Math.max(dpi * 2, 508), Math.floor(7900 * 25.4 / Math.max(W, H)));
   const what = l => [...new Set(l.map(x => x.key === 'orn' ? 'ornaments' : x.key.startsWith('img') ? 'image' : x.key.includes('t:') ? 'text' : 'lines'))].join('+');
   const eAsPng = ($('lzEtch') ? $('lzEtch').value : 'png') !== 'svg', eBody = `<g fill="#000">${eFill.map(it => laserPart(it, 'fill')).join('')}</g>` + mk(' fill="#000"');
@@ -1535,8 +1574,8 @@ let deferred = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('installBtn').hidden = false; });
 $('installBtn').onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $('installBtn').hidden = true; };
 window.addEventListener('appinstalled', () => { $('installBtn').hidden = true; });
-const APP_VERSION = 'v56';
-const WHATS_NEW = "v56: Lines sent from Waylands Path now arrive as thin lines (they were solid black blobs) and the laser burns them as lines. v55: Send to Waylands Post – preview and make the files there. Your usual Export buttons stay as they are, and a saved copy of v53 is still kept. v54: Save as Wayland design – a file Waylands Path can open too. Send to Waylands Path still works as before. A saved copy of v53 is kept if you need to go back. Your usual Export buttons are unchanged. v53: New Image frame. In Image layers › Placement choose \"Inside my own frame\": a separate shape (oval, rectangle, rounded or your path shape) that trims the picture. Drag its dots to bend it, the side squares to stretch it, the ⟳ to turn it, or type the size. Pull it in to clear letters that sit outside the path. The frame is not burned unless you choose to etch or cut it. Laser files are unchanged unless you use a frame. v52: New ✏️ Send to Waylands Path button (in Laser and Export). It opens your design in Waylands Path as a new project for line editing - letters arrive as outlines. Your Forge design and laser files are unchanged. v50: Add more text without making a new shape. Tap + Text in the layer bar at the top, T + Add text under Layers, or + Curved text / + Straight text in the Text section. The new text sits on your current shape and uses the usual lettering laser step; no extra outline or cut is made. + Add shape (new outline) is now clearly labelled.";
+const APP_VERSION = 'v57';
+const WHATS_NEW = "v57: New ornaments – love heart, thunderbolt and dots – plus a Style choice for every ornament: Outline, Fill or Colour. Tap an ornament, then tap Outline, Fill or Colour. Colour is for colour printing and shows in colour on screen; the laser burns it as solid fill (or as lines, if you choose). Saved designs without the new choices burn exactly as before. v56: Lines sent from Waylands Path now arrive as thin lines (they were solid black blobs) and the laser burns them as lines. v55: Send to Waylands Post – preview and make the files there. Your usual Export buttons stay as they are, and a saved copy of v53 is still kept. v54: Save as Wayland design – a file Waylands Path can open too. Send to Waylands Path still works as before. A saved copy of v53 is kept if you need to go back. Your usual Export buttons are unchanged. v53: New Image frame. In Image layers › Placement choose \"Inside my own frame\": a separate shape (oval, rectangle, rounded or your path shape) that trims the picture. Drag its dots to bend it, the side squares to stretch it, the ⟳ to turn it, or type the size. Pull it in to clear letters that sit outside the path. The frame is not burned unless you choose to etch or cut it. Laser files are unchanged unless you use a frame. v52: New ✏️ Send to Waylands Path button (in Laser and Export). It opens your design in Waylands Path as a new project for line editing - letters arrive as outlines. Your Forge design and laser files are unchanged. v50: Add more text without making a new shape. Tap + Text in the layer bar at the top, T + Add text under Layers, or + Curved text / + Straight text in the Text section. The new text sits on your current shape and uses the usual lettering laser step; no extra outline or cut is made. + Add shape (new outline) is now clearly labelled.";
 $('homeNews') && ($('homeNews').textContent = WHATS_NEW);
 (() => { const w = $('homeNewsWrap'); if (!w) return; const k = 'wfNewsDismissed';
   const show = () => { w.hidden = !$('homeMain').hidden ? localStorage.getItem(k) === APP_VERSION : true; };
